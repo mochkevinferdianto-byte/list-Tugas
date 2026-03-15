@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Belinda & Kevin · Tasks Fullscreen</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 1.5rem;
+        }
+        
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            height: calc(100vh - 3rem); /* fullscreen minus padding */
+            display: flex;
+            flex-direction: column;
+        }
+        
+        h1 {
+            color: white;
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            text-align: center;
+            flex-shrink: 0;
+        }
+        
+        .subtitle {
+            color: rgba(255,255,255,0.9);
+            text-align: center;
+            font-size: 1.2rem;
+            margin-bottom: 1.5rem;
+            flex-shrink: 0;
+        }
+        
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            flex: 1; /* mengisi sisa tinggi */
+            min-height: 0; /* penting untuk flex child */
+        }
+        
+        .card {
+            background: white;
+            border-radius: 28px;
+            padding: 2rem;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+            transition: transform 0.3s;
+            display: flex;
+            flex-direction: column;
+            height: 100%; /* penuh sesuai parent */
+            width: 100%;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .card.belinda {
+            border-top: 8px solid #FF6B6B;
+        }
+        
+        .card.kevin {
+            border-top: 8px solid #4ECDC4;
+        }
+        
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 1.2rem;
+            margin-bottom: 1.2rem;
+            flex-shrink: 0;
+        }
+        
+        .avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .belinda .avatar {
+            background: #FF6B6B;
+        }
+        
+        .kevin .avatar {
+            background: #4ECDC4;
+        }
+        
+        .card-header h2 {
+            font-size: 2.5rem;
+            color: #333;
+        }
+        
+        .card-header h2 small {
+            font-size: 1.2rem;
+            color: #666;
+            font-weight: normal;
+        }
+        
+        .input-group {
+            display: flex;
+            gap: 0.8rem;
+            margin-bottom: 1.2rem;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+        
+        .input-group input[type="text"] {
+            flex: 3;
+            min-width: 200px;
+            padding: 1rem 1.5rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 50px;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+        
+        .input-group input[type="date"] {
+            flex: 1;
+            min-width: 140px;
+            padding: 1rem 1.2rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 50px;
+            font-size: 0.95rem;
+            color: #555;
+            transition: all 0.3s;
+        }
+        
+        .belinda .input-group input:focus {
+            border-color: #FF6B6B;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(255,107,107,0.1);
+        }
+        
+        .kevin .input-group input:focus {
+            border-color: #4ECDC4;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(78,205,196,0.1);
+        }
+        
+        .btn-tambah {
+            padding: 1rem 2.2rem;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: nowrap;
+            background: #FF6B6B;
+            color: white;
+        }
+        
+        .belinda .btn-tambah {
+            background: #FF6B6B;
+        }
+        
+        .belinda .btn-tambah:hover {
+            background: #ff5252;
+            transform: scale(0.95);
+        }
+        
+        .kevin .btn-tambah {
+            background: #4ECDC4;
+        }
+        
+        .kevin .btn-tambah:hover {
+            background: #45b7b0;
+            transform: scale(0.95);
+        }
+        
+        .task-list {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            margin-bottom: 1rem;
+            background-color: #f8fafc;
+            border-radius: 20px;
+            padding: 1.5rem;
+        }
+        
+        .task-item {
+            display: flex;
+            align-items: center;
+            padding: 1.2rem;
+            background: white;
+            border-radius: 16px;
+            margin-bottom: 1rem;
+            transition: all 0.3s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            border-left: 4px solid transparent;
+        }
+        
+        /* Warna indikator deadline */
+        .task-item.deadline-green {
+            border-left-color: #28a745;
+        }
+        
+        .task-item.deadline-yellow {
+            border-left-color: #ffc107;
+        }
+        
+        .task-item.deadline-red {
+            border-left-color: #dc3545;
+        }
+        
+        .task-item:hover {
+            background: #f8f9fa;
+            transform: translateX(8px);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.1);
+        }
+        
+        .task-checkbox {
+            margin-right: 1.2rem;
+            width: 28px;
+            height: 28px;
+            cursor: pointer;
+            accent-color: #FF6B6B;
+        }
+        
+        .kevin .task-checkbox {
+            accent-color: #4ECDC4;
+        }
+        
+        .task-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+        
+        .task-text {
+            font-size: 1.2rem;
+            color: #333;
+            word-break: break-word;
+        }
+        
+        .task-text.completed {
+            text-decoration: line-through;
+            color: #999;
+        }
+        
+        .task-deadline {
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        
+        .deadline-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        
+        .indicator-green {
+            background-color: #28a745;
+            box-shadow: 0 0 0 2px rgba(40,167,69,0.2);
+        }
+        
+        .indicator-yellow {
+            background-color: #ffc107;
+            box-shadow: 0 0 0 2px rgba(255,193,7,0.2);
+        }
+        
+        .indicator-red {
+            background-color: #dc3545;
+            box-shadow: 0 0 0 2px rgba(220,53,69,0.2);
+        }
+        
+        .deadline-text {
+            color: #666;
+        }
+        
+        .deadline-text.overdue {
+            color: #dc3545;
+            font-weight: 500;
+        }
+        
+        .task-delete {
+            background: none;
+            border: none;
+            color: #dc3545;
+            font-size: 1.8rem;
+            cursor: pointer;
+            padding: 0 0.8rem;
+            opacity: 0.5;
+            transition: all 0.3s;
+        }
+        
+        .task-delete:hover {
+            opacity: 1;
+            transform: scale(1.2);
+        }
+        
+        .task-stats {
+            display: flex;
+            justify-content: space-between;
+            padding: 1rem 0 0;
+            border-top: 2px solid #e0e0e0;
+            color: #666;
+            font-size: 1.1rem;
+            font-weight: 600;
+            background: white;
+            flex-shrink: 0;
+        }
+        
+        .save-status {
+            text-align: center;
+            background: #4CAF50;
+            color: white;
+            padding: 1rem;
+            border-radius: 12px;
+            margin-top: 1rem;
+            font-weight: 600;
+            animation: slideUp 0.3s ease;
+            flex-shrink: 0;
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .clear-all {
+            display: flex;
+            gap: 1rem;
+            justify-content: flex-end;
+            margin-top: 1rem;
+            flex-shrink: 0;
+        }
+        
+        .btn-clear {
+            padding: 0.8rem 2.5rem;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #6c757d;
+            color: white;
+            font-weight: 500;
+        }
+        
+        .btn-clear:hover {
+            background: #5a6268;
+            transform: scale(0.95);
+        }
+        
+        .empty-message {
+            text-align: center;
+            color: #999;
+            padding: 4rem 1rem;
+            font-style: italic;
+            background: white;
+            border-radius: 16px;
+            font-size: 1.2rem;
+        }
+        
+        /* Responsif untuk layar kecil */
+        @media (max-width: 900px) {
+            h1 {
+                font-size: 2.5rem;
+            }
+            
+            .card-header h2 {
+                font-size: 2rem;
+            }
+            
+            .avatar {
+                width: 60px;
+                height: 60px;
+                font-size: 2rem;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 1rem;
+            }
+            
+            .container {
+                height: auto;
+                min-height: calc(100vh - 2rem);
+            }
+            
+            .row {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+            
+            .card {
+                height: 700px;
+            }
+            
+            .input-group {
+                flex-direction: column;
+            }
+            
+            .input-group input[type="text"],
+            .input-group input[type="date"],
+            .btn-tambah {
+                width: 100%;
+            }
+            
+            .task-item {
+                padding: 1rem;
+            }
+            
+            .task-text {
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📋 Belinda & Kevin's Tasks</h1>
+        <p class="subtitle">Setiap orang punya daftar tugasnya masing-masing dengan deadline ✨</p>
+        
+        <div class="row">
+            <!-- Belinda's Card -->
+            <div class="card belinda" id="belindaCard">
+                <div class="card-header">
+                    <div class="avatar">B</div>
+                    <h2>Belinda <small>tugas</small></h2>
+                </div>
+                
+                <div class="input-group">
+                    <input type="text" id="belindaInput" placeholder="Nama tugas..." onkeypress="handleKeyPress(event, 'belinda')">
+                    <input type="date" id="belindaDeadline" class="deadline-input">
+                    <button class="btn-tambah" onclick="addTask('belinda')">+ Tambah</button>
+                </div>
+                
+                <div class="task-list" id="belindaTasks"></div>
+                
+                <div class="task-stats">
+                    <span>Total: <span id="belindaTotal">0</span></span>
+                    <span>Selesai: <span id="belindaCompleted">0</span></span>
+                    <span>Belum: <span id="belindaPending">0</span></span>
+                </div>
+            </div>
+            
+            <!-- Kevin's Card -->
+            <div class="card kevin" id="kevinCard">
+                <div class="card-header">
+                    <div class="avatar">K</div>
+                    <h2>Kevin <small>tugas</small></h2>
+                </div>
+                
+                <div class="input-group">
+                    <input type="text" id="kevinInput" placeholder="Nama tugas..." onkeypress="handleKeyPress(event, 'kevin')">
+                    <input type="date" id="kevinDeadline" class="deadline-input">
+                    <button class="btn-tambah" onclick="addTask('kevin')">+ Tambah</button>
+                </div>
+                
+                <div class="task-list" id="kevinTasks"></div>
+                
+                <div class="task-stats">
+                    <span>Total: <span id="kevinTotal">0</span></span>
+                    <span>Selesai: <span id="kevinCompleted">0</span></span>
+                    <span>Belum: <span id="kevinPending">0</span></span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Status Save -->
+        <div id="saveStatus" class="save-status" style="display: none;">
+            💾 Tersimpan otomatis
+        </div>
+        
+        <div class="clear-all">
+            <button class="btn-clear" onclick="clearAllTasks()">🗑️ Hapus Semua Tugas</button>
+        </div>
+    </div>
+
+    <script>
+        // Data structure untuk menyimpan tasks dengan deadline
+        let tasks = {
+            belinda: [],
+            kevin: []
+        };
+        
+        // Key untuk localStorage
+        const STORAGE_KEY = 'belinda_kevin_tasks_deadline_fullscreen';
+        
+        // Load tasks from localStorage
+        function loadTasks() {
+            try {
+                const savedTasks = localStorage.getItem(STORAGE_KEY);
+                if (savedTasks) {
+                    const parsed = JSON.parse(savedTasks);
+                    if (parsed && parsed.belinda && parsed.kevin) {
+                        tasks = parsed;
+                    } else {
+                        initializeDefaultTasks();
+                    }
+                } else {
+                    initializeDefaultTasks();
+                }
+            } catch (e) {
+                console.error('Error loading tasks:', e);
+                initializeDefaultTasks();
+            }
+            
+            renderAllTasks();
+        }
+        
+        // Initialize dengan contoh tugas berdeadline
+        function initializeDefaultTasks() {
+            const today = new Date();
+            const tomorrow = new Date(today);
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            
+            const nextWeek = new Date(today);
+            nextWeek.setDate(nextWeek.getDate() + 7);
+            
+            const lastWeek = new Date(today);
+            lastWeek.setDate(lastWeek.getDate() - 5);
+            
+            tasks = {
+                belinda: [
+                    { 
+                        id: generateId(), 
+                        text: 'Belajar React.js', 
+                        completed: false,
+                        deadline: nextWeek.toISOString().split('T')[0] // 7 hari lagi
+                    },
+                    { 
+                        id: generateId(), 
+                        text: 'Desain UI untuk project', 
+                        completed: true,
+                        deadline: tomorrow.toISOString().split('T')[0] // besok
+                    },
+                    { 
+                        id: generateId(), 
+                        text: 'Meeting dengan tim jam 2 siang', 
+                        completed: false,
+                        deadline: lastWeek.toISOString().split('T')[0] // sudah lewat
+                    },
+                    { 
+                        id: generateId(), 
+                        text: 'Bikin presentasi final', 
+                        completed: false,
+                        deadline: nextWeek.toISOString().split('T')[0]
+                    },
+                    { 
+                        id: generateId(), 
+                        text: 'Review pull request', 
+                        completed: true,
+                        deadline: null // tanpa deadline
+                    }
+                ],
+                kevin: [
+                    { 
+                        id: generateId(), 
+                        text: 'Bikin presentasi', 
+                        completed: false,
+                        deadline: nextWeek.toISOString().split('T')[0]
+                    },
+                    { 
+                        id: generateId(), 
+                        text: 'Push code ke GitHub', 
+                        completed: true,
+                        deadline: tomorrow.toISOString().split('T')[0]
+                    },
+                    { 
+                        id: generateId(), 
+                        text: 'Review pull request', 
+                        completed: false,
+                        deadline: lastWeek.toISOString().split('T')[0]
+                    },
+                    { 
+                        id: generateId(), 
+                        text: 'Update dokumentasi', 
+                        completed: false,
+                        deadline: nextWeek.toISOString().split('T')[0]
+                    },
+                    { 
+                        id: generateId(), 
+                        text: 'Tes unit', 
+                        completed: true,
+                        deadline: null
+                    }
+                ]
+            };
+        }
+        
+        // Generate unique ID
+        function generateId() {
+            return Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+        }
+        
+        // Save tasks to localStorage
+        function saveTasks() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+                showSaveStatus();
+                return true;
+            } catch (e) {
+                console.error('Error saving tasks:', e);
+                alert('Gagal menyimpan tugas. Pastikan penyimpanan lokal tersedia.');
+                return false;
+            }
+        }
+        
+        // Show save status
+        function showSaveStatus() {
+            const statusEl = document.getElementById('saveStatus');
+            statusEl.style.display = 'block';
+            statusEl.textContent = '💾 Tersimpan otomatis!';
+            statusEl.style.background = '#4CAF50';
+            
+            setTimeout(() => {
+                statusEl.style.display = 'none';
+            }, 2000);
+        }
+        
+        // Show warning message
+        function showWarning(message) {
+            const statusEl = document.getElementById('saveStatus');
+            statusEl.style.display = 'block';
+            statusEl.textContent = '⚠️ ' + message;
+            statusEl.style.background = '#ff9800';
+            
+            setTimeout(() => {
+                statusEl.style.display = 'none';
+            }, 3000);
+        }
+        
+        // Add new task dengan deadline
+        function addTask(person) {
+            const inputId = person === 'belinda' ? 'belindaInput' : 'kevinInput';
+            const deadlineId = person === 'belinda' ? 'belindaDeadline' : 'kevinDeadline';
+            
+            const input = document.getElementById(inputId);
+            const deadlineInput = document.getElementById(deadlineId);
+            
+            const text = input.value.trim();
+            const deadline = deadlineInput.value || null; // boleh kosong
+            
+            if (text === '') {
+                showWarning('Tulis tugasnya dulu ya!');
+                return;
+            }
+            
+            const newTask = {
+                id: generateId(),
+                text: text,
+                completed: false,
+                deadline: deadline
+            };
+            
+            tasks[person].push(newTask);
+            input.value = '';
+            deadlineInput.value = '';
+            
+            renderTasks(person);
+            saveTasks();
+        }
+        
+        // Handle Enter key
+        function handleKeyPress(event, person) {
+            if (event.key === 'Enter') {
+                addTask(person);
+            }
+        }
+        
+        // Toggle task completion
+        function toggleTask(person, taskId) {
+            const task = tasks[person].find(t => t.id === taskId);
+            if (task) {
+                task.completed = !task.completed;
+                renderTasks(person);
+                saveTasks();
+            }
+        }
+        
+        // Delete task
+        function deleteTask(person, taskId) {
+            if (confirm('Yakin ingin menghapus tugas ini?')) {
+                tasks[person] = tasks[person].filter(t => t.id !== taskId);
+                renderTasks(person);
+                saveTasks();
+            }
+        }
+        
+        // Clear all tasks
+        function clearAllTasks() {
+            if (confirm('Yakin ingin menghapus SEMUA tugas?')) {
+                tasks.belinda = [];
+                tasks.kevin = [];
+                renderAllTasks();
+                saveTasks();
+            }
+        }
+        
+        // Mendapatkan status deadline
+        function getDeadlineStatus(deadline) {
+            if (!deadline) return null;
+            
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            const deadlineDate = new Date(deadline);
+            deadlineDate.setHours(0, 0, 0, 0);
+            
+            const diffTime = deadlineDate - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            
+            if (diffDays < 0) {
+                return { color: 'red', text: `Terlewat ${Math.abs(diffDays)} hari`, class: 'overdue' };
+            } else if (diffDays === 0) {
+                return { color: 'yellow', text: 'Deadline hari ini', class: '' };
+            } else if (diffDays === 1) {
+                return { color: 'yellow', text: 'Batas waktu besok', class: '' };
+            } else if (diffDays <= 3) {
+                return { color: 'yellow', text: `${diffDays} hari lagi`, class: '' };
+            } else {
+                return { color: 'green', text: `${diffDays} hari lagi`, class: '' };
+            }
+        }
+        
+        // Format tanggal ke bahasa Indonesia
+        function formatDate(dateString) {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+        
+        // Render tasks untuk satu orang
+        function renderTasks(person) {
+            const containerId = person === 'belinda' ? 'belindaTasks' : 'kevinTasks';
+            const container = document.getElementById(containerId);
+            const personTasks = tasks[person];
+            
+            if (personTasks.length === 0) {
+                container.innerHTML = `<div class="empty-message">✨ Belum ada tugas. Tambah yuk!</div>`;
+            } else {
+                let html = '';
+                // Urutkan berdasarkan deadline (yang terdekat lebih dulu)
+                const sortedTasks = [...personTasks].sort((a, b) => {
+                    if (!a.deadline) return 1;
+                    if (!b.deadline) return -1;
+                    return new Date(a.deadline) - new Date(b.deadline);
+                });
+                
+                sortedTasks.forEach(task => {
+                    const completedClass = task.completed ? 'completed' : '';
+                    
+                    // Cek status deadline
+                    const deadlineStatus = task.deadline ? getDeadlineStatus(task.deadline) : null;
+                    let deadlineClass = '';
+                    let indicatorClass = '';
+                    
+                    if (deadlineStatus) {
+                        if (deadlineStatus.color === 'red') {
+                            deadlineClass = 'deadline-red';
+                            indicatorClass = 'indicator-red';
+                        } else if (deadlineStatus.color === 'yellow') {
+                            deadlineClass = 'deadline-yellow';
+                            indicatorClass = 'indicator-yellow';
+                        } else if (deadlineStatus.color === 'green') {
+                            deadlineClass = 'deadline-green';
+                            indicatorClass = 'indicator-green';
+                        }
+                    }
+                    
+                    html += `
+                        <div class="task-item ${deadlineClass}">
+                            <input type="checkbox" class="task-checkbox" 
+                                ${task.completed ? 'checked' : ''} 
+                                onchange="toggleTask('${person}', '${task.id}')">
+                            <div class="task-content">
+                                <span class="task-text ${completedClass}">${escapeHtml(task.text)}</span>
+                                ${task.deadline ? `
+                                    <div class="task-deadline">
+                                        <span class="deadline-indicator ${indicatorClass}"></span>
+                                        <span class="deadline-text ${deadlineStatus ? deadlineStatus.class : ''}">
+                                            📅 ${formatDate(task.deadline)} • ${escapeHtml(deadlineStatus ? deadlineStatus.text : '')}
+                                        </span>
+                                    </div>
+                                ` : ''}
+                            </div>
+                            <button class="task-delete" onclick="deleteTask('${person}', '${task.id}')">×</button>
+                        </div>
+                    `;
+                });
+                container.innerHTML = html;
+            }
+            
+            updateStats(person);
+        }
+        
+        // Update statistik
+        function updateStats(person) {
+            const personTasks = tasks[person];
+            const total = personTasks.length;
+            const completed = personTasks.filter(t => t.completed).length;
+            const pending = total - completed;
+            
+            document.getElementById(person + 'Total').textContent = total;
+            document.getElementById(person + 'Completed').textContent = completed;
+            document.getElementById(person + 'Pending').textContent = pending;
+        }
+        
+        // Render semua tasks
+        function renderAllTasks() {
+            renderTasks('belinda');
+            renderTasks('kevin');
+        }
+        
+        // Escape HTML
+        function escapeHtml(unsafe) {
+            return unsafe
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+        
+        // Test localStorage
+        function testLocalStorage() {
+            try {
+                localStorage.setItem('test', 'test');
+                localStorage.removeItem('test');
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+        
+        // Initialize aplikasi
+        function init() {
+            if (!testLocalStorage()) {
+                alert('Peringatan: Browser Anda tidak mendukung penyimpanan lokal. Data tidak akan tersimpan.');
+            }
+            
+            // Set default date input ke hari ini
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('belindaDeadline').value = today;
+            document.getElementById('kevinDeadline').value = today;
+            
+            loadTasks();
+            
+            window.addEventListener('beforeunload', function() {
+                saveTasks();
+            });
+            
+            setInterval(function() {
+                saveTasks();
+            }, 30000);
+        }
+        
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
